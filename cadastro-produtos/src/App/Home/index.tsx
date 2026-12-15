@@ -1,26 +1,22 @@
 
-//Biblioteca para criar interfaces (React), Armazena informações e controla estados(useState), Executa ações em determinados momentos do ciclo de vida da tela (useEffect)
 import React, { useState, useEffect } from 'react';
+import { useNavigation } from '@react-navigation/native';
 
-//import dos componentes
 import {
-  Text, //exibe textos
-  TextInput, //cria campos para digitação
-  TouchableOpacity, //cria botões clicáveis
-  ScrollView, //permite rolar a tela
-  Alert, //permite rolar a tela
-  View, //funciona como um contêiner para organizar elementos
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  Alert,
 } from 'react-native';
 
-//import para salva os dados no celular
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-//import do style que criamos separadamente
 import { styles } from './styles';
 
-//definindo quais informações um produto precisa ter
-type Produto = {
-  id: string;//variavel seguida do tipo
+// Informações necessárias para cada produto
+export type Produto = {
+  id: string;
   nome: string;
   descricao: string;
   preco: string;
@@ -28,49 +24,43 @@ type Produto = {
   categoria: string;
 };
 
-//chave do armazenamento localizar os dados no AsyncStorage
+// Chave para armazenar os produtos
 const CHAVE_ARMAZENAMENTO = '@cadastro_produtos';
 
-//useState cria uma variável que pode mudar durante a utilização do aplicativo
 export function Home() {
+  // Permite navegar entre as telas
+  const navigation = useNavigation<any>();
 
-    //- nome: guarda o texto digitado.
-   //setNome: altera o valor de nome.
-  //useState(''): começa vazio.
+  // Estados dos campos do formulário
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');
   const [preco, setPreco] = useState('');
   const [quantidade, setQuantidade] = useState('');
   const [categoria, setCategoria] = useState('');
-  
-  //cria uma lista de produtos
+
+  // Lista de produtos
   const [produtos, setProdutos] = useState<Produto[]>([]);
 
-  // Recupera os produtos salvos
+  // Carrega os produtos quando a tela é aberta
   useEffect(() => {
     carregarProdutos();
   }, []);
 
-//async: permite trabalhar com operações assíncronas.  
-async function carregarProdutos() {
+  // Recupera os produtos salvos
+  async function carregarProdutos() {
     try {
-     //await: espera a operação terminar
-     //getItem: recupera os dados salvos
       const dados = await AsyncStorage.getItem(CHAVE_ARMAZENAMENTO);
 
       if (dados !== null) {
-        //JSON.parse: transforma o texto armazenado novamente em dados JavaScript
-        //setProdutos: atualiza a lista de produtos
         setProdutos(JSON.parse(dados));
       }
     } catch (error) {
       Alert.alert('Erro', 'Não foi possível carregar os produtos.');
-    }//try/catch: trata possíveis erros
+    }
   }
 
-  // Cadastro de produto
+  // Cadastra um novo produto
   async function cadastrarProduto() {
-    //verificar os campos obrigatórios
     if (!nome.trim() || !categoria.trim()) {
       Alert.alert('Atenção', 'Preencha o nome e a categoria.');
       return;
@@ -83,12 +73,15 @@ async function carregarProdutos() {
       !Number.isInteger(qtd) ||
       qtd < 0
     ) {
-      Alert.alert('Atenção', 'Informe uma quantidade inteira igual ou maior que zero.');
+      Alert.alert(
+        'Atenção',
+        'Informe uma quantidade inteira igual ou maior que zero.'
+      );
       return;
     }
 
     const novoProduto: Produto = {
-      id: Date.now().toString(), //gera um identificador baseado na data e hora atual
+      id: Date.now().toString(),
       nome: nome.trim(),
       descricao,
       preco,
@@ -98,7 +91,7 @@ async function carregarProdutos() {
 
     try {
       const novaLista = [...produtos, novoProduto];
-      //Salvando no AsyncStorage
+
       await AsyncStorage.setItem(
         CHAVE_ARMAZENAMENTO,
         JSON.stringify(novaLista)
@@ -113,7 +106,6 @@ async function carregarProdutos() {
       setCategoria('');
 
       Alert.alert('Sucesso', 'Produto cadastrado!');
-
     } catch (error) {
       Alert.alert('Erro', 'Não foi possível cadastrar o produto.');
     }
@@ -178,20 +170,34 @@ async function carregarProdutos() {
       <Text style={styles.subtitulo}>
         Produtos cadastrados ({produtos.length})
       </Text>
-      //percorre a lista de produtos
-      {produtos.map((produto) => (
-        <View key={produto.id} style={styles.produto}>
 
+      {/* Exibe a lista de produtos */}
+      {produtos.map((produto) => (
+        <TouchableOpacity
+          key={produto.id}
+          style={styles.produto}
+          onPress={() => navigation.navigate('Detalhes', { produto })}
+        >
           <Text style={styles.nomeProduto}>
             {produto.nome}
           </Text>
 
-          <Text>Descrição: {produto.descricao || 'Não informada'}</Text>
-          <Text>Preço: {produto.preco || 'Não informado'}</Text>
-          <Text>Quantidade: {produto.quantidade}</Text>
-          <Text>Categoria: {produto.categoria}</Text>
+          <Text>
+            Descrição: {produto.descricao || 'Não informada'}
+          </Text>
 
-        </View>
+          <Text>
+            Preço: {produto.preco || 'Não informado'}
+          </Text>
+
+          <Text>
+            Quantidade: {produto.quantidade}
+          </Text>
+
+          <Text>
+            Categoria: {produto.categoria}
+          </Text>
+        </TouchableOpacity>
       ))}
 
     </ScrollView>
